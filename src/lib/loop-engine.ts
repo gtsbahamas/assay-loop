@@ -196,8 +196,11 @@ Rewrite the code to fix ALL the failed claims. Keep the same structure and API, 
   });
 
   const text = response.content
-    .filter((b): b is { type: 'text'; text: string } => b.type === 'text')
-    .map(b => b.text)
+    .filter(b => b.type === 'text')
+    .map(b => {
+      if (b.type === 'text') return b.text;
+      return '';
+    })
     .join('');
 
   // Strip markdown fences if present
