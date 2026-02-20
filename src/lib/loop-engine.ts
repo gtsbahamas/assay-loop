@@ -8,7 +8,7 @@ import type {
   Remediation,
 } from '@/types/loop';
 
-const ASSAY_API_URL = process.env.ASSAY_API_URL || 'https://api.trylucid.dev';
+const ASSAY_API_URL = process.env.ASSAY_API_URL || 'https://api.tryassay.ai';
 const ASSAY_API_KEY = process.env.ASSAY_API_KEY || '';
 const FORWARD_TIMEOUT_MS = 180_000;
 const REVERSE_TIMEOUT_MS = 180_000;
