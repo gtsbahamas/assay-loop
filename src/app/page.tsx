@@ -7,6 +7,7 @@ import { useLoop } from '@/lib/use-loop';
 import { CodeEditor } from '@/components/code-editor';
 import { PassCard } from '@/components/pass-card';
 import { ConvergenceHeader } from '@/components/convergence-header';
+import { HeroDemo } from '@/components/hero-demo';
 import type { InputMode } from '@/types/loop';
 
 const SAMPLE_CODE = `function mergeSort(arr: number[]): number[] {
@@ -142,7 +143,14 @@ export default function Home() {
   const [language, setLanguage] = useState('typescript');
   const [maxPasses, setMaxPasses] = useState(5);
   const timelineEndRef = useRef<HTMLDivElement>(null);
+  const toolRef = useRef<HTMLDivElement>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
+
+  const isIdle = state.phase === 'idle';
+  const isComplete = state.phase === 'complete';
+
+  // Show hero on first visit, hide once tool has been used
+  const showHero = isIdle && state.passes.length === 0;
 
   // Elapsed timer during generating phase
   useEffect(() => {
@@ -176,8 +184,6 @@ export default function Home() {
     setTask(SAMPLE_TASK);
   };
 
-  const isIdle = state.phase === 'idle';
-  const isComplete = state.phase === 'complete';
   const latestPass = state.passes[state.passes.length - 1];
   const finalScore = latestPass?.score ?? 0;
   const totalDuration = state.passes.reduce((sum, p) => sum + p.durationMs, 0);
@@ -208,7 +214,38 @@ export default function Home() {
         <ConvergenceHeader state={state} />
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-8 relative z-10">
+      {/* Hero section with auto-playing demo */}
+      {showHero && (
+        <section className="border-b border-slate-800/30 relative z-10">
+          <div className="max-w-5xl mx-auto px-4 pt-12 pb-14">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="text-center mb-10"
+            >
+              <h2 className="font-display text-2xl md:text-4xl font-bold text-white mb-3 tracking-tight">
+                This code has 7 security vulnerabilities.
+              </h2>
+              <p className="text-base md:text-lg text-slate-400">
+                Watch Assay find and fix them all.
+              </p>
+            </motion.div>
+            <HeroDemo onTryIt={() => toolRef.current?.scrollIntoView({ behavior: 'smooth' })} />
+          </div>
+        </section>
+      )}
+
+      <main ref={toolRef} className="max-w-5xl mx-auto px-4 py-8 relative z-10">
+        {/* Section label when hero is visible */}
+        {showHero && (
+          <div className="mb-6">
+            <h3 className="text-xs font-mono text-slate-500 uppercase tracking-wider">
+              Try it yourself
+            </h3>
+          </div>
+        )}
+
         {/* Input section */}
         <AnimatePresence mode="wait">
           {(isIdle || isComplete) && (
@@ -637,8 +674,8 @@ export default function Home() {
           )}
         </AnimatePresence>
 
-        {/* Empty state */}
-        {isIdle && (
+        {/* Empty state (only when hero is hidden, i.e. after reset) */}
+        {isIdle && !showHero && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
