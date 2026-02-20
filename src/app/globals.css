@@ -1,0 +1,151 @@
+@import 'tailwindcss';
+
+:root {
+  --background: #030712;
+  --foreground: #f1f5f9;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+
+pre, code, .font-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+/* ── Subtle grid background ─────────────────────────────── */
+
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* ── Panel glow effects ─────────────────────────────────── */
+
+.glow-amber {
+  box-shadow:
+    0 0 60px -15px rgba(245, 158, 11, 0.15),
+    inset 0 1px 0 0 rgba(245, 158, 11, 0.06);
+}
+
+.glow-teal {
+  box-shadow:
+    0 0 60px -15px rgba(45, 212, 191, 0.15),
+    inset 0 1px 0 0 rgba(45, 212, 191, 0.06);
+}
+
+.glow-red {
+  box-shadow:
+    0 0 50px -10px rgba(239, 68, 68, 0.2),
+    inset 0 1px 0 0 rgba(239, 68, 68, 0.08);
+}
+
+.glow-green {
+  box-shadow:
+    0 0 50px -10px rgba(16, 185, 129, 0.2),
+    inset 0 1px 0 0 rgba(16, 185, 129, 0.08);
+}
+
+/* ── Border pulse for active generation ─────────────────── */
+
+@keyframes pulse-amber {
+  0%, 100% { border-color: rgba(245, 158, 11, 0.15); }
+  50% { border-color: rgba(245, 158, 11, 0.4); }
+}
+
+@keyframes pulse-teal {
+  0%, 100% { border-color: rgba(45, 212, 191, 0.15); }
+  50% { border-color: rgba(45, 212, 191, 0.4); }
+}
+
+.animate-pulse-amber {
+  animation: pulse-amber 2s ease-in-out infinite;
+}
+
+.animate-pulse-teal {
+  animation: pulse-teal 2s ease-in-out infinite;
+}
+
+/* ── Pass card entrance ─────────────────────────────────── */
+
+@keyframes pass-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-pass-enter {
+  animation: pass-enter 0.5s ease-out forwards;
+}
+
+/* ── Phase dot pulse ────────────────────────────────────── */
+
+@keyframes dot-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.animate-dot-pulse {
+  animation: dot-pulse 1.2s ease-in-out infinite;
+}
+
+/* ── Score count-up ─────────────────────────────────────── */
+
+@keyframes score-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-score-enter {
+  animation: score-enter 0.4s ease-out forwards;
+}
+
+/* ── Custom scrollbar ───────────────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.15);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.3);
+}
+
+/* ── Noise grain overlay ────────────────────────────────── */
+
+.noise::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.02'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
