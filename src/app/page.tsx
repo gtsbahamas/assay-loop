@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Square, RotateCcw, Code2, Sparkles, ChevronDown, Shield, Clock } from 'lucide-react';
+import { Play, Square, RotateCcw, Code2, Sparkles, ChevronDown, Shield, Clock, Check } from 'lucide-react';
 import { useLoop } from '@/lib/use-loop';
 import { CodeEditor } from '@/components/code-editor';
 import { PassCard } from '@/components/pass-card';
@@ -29,6 +29,111 @@ function merge(a: number[], b: number[]): number[] {
 
 const SAMPLE_TASK = 'Write a rate limiter using a sliding window algorithm with configurable window size and max requests.';
 
+// ── Verify mode presets ──────────────────────────────────────
+const VERIFY_PRESETS = [
+  {
+    id: 'sql-injection',
+    label: 'SQL Injection',
+    language: 'javascript',
+    description: 'Vulnerable auth handler',
+    code: `const express = require('express');
+const db = require('./db');
+
+const app = express();
+app.use(express.json());
+
+app.post('/login', async (req, res) => {
+  const { username, password } = req.body;
+  const query = \`SELECT * FROM users WHERE username = '\${username}' AND password = '\${password}'\`;
+  const user = await db.query(query);
+  if (!user) return res.status(401).send('Invalid credentials');
+  const token = Buffer.from(username + ':' + Date.now()).toString('base64');
+  res.json({ token, user });
+});
+
+app.post('/register', async (req, res) => {
+  const { username, email, password } = req.body;
+  await db.query(\`INSERT INTO users (username, email, password) VALUES ('\${username}', '\${email}', '\${password}')\`);
+  res.json({ success: true });
+});
+
+app.get('/user/:id', async (req, res) => {
+  const user = await db.query(\`SELECT * FROM users WHERE id = \${req.params.id}\`);
+  res.json(user);
+});`,
+  },
+  {
+    id: 'buggy-merge',
+    label: 'Buggy Merge Sort',
+    language: 'typescript',
+    description: 'Missing edge case',
+    code: SAMPLE_CODE,
+  },
+  {
+    id: 'clean-code',
+    label: 'Clean Code',
+    language: 'typescript',
+    description: 'Well-written function',
+    code: `function isPrime(n: number): boolean {
+  if (n < 2) return false;
+  if (n === 2) return true;
+  if (n % 2 === 0) return false;
+  for (let i = 3; i <= Math.sqrt(n); i += 2) {
+    if (n % i === 0) return false;
+  }
+  return true;
+}
+
+function findPrimes(max: number): number[] {
+  if (max < 2) return [];
+  const primes: number[] = [];
+  for (let i = 2; i <= max; i++) {
+    if (isPrime(i)) primes.push(i);
+  }
+  return primes;
+}`,
+  },
+];
+
+// ── Generate mode presets ────────────────────────────────────
+const GENERATE_PRESETS = [
+  {
+    id: 'rate-limiter',
+    label: 'Rate Limiter',
+    language: 'typescript',
+    description: 'Sliding window',
+    task: SAMPLE_TASK,
+  },
+  {
+    id: 'jwt-auth',
+    label: 'JWT Auth',
+    language: 'typescript',
+    description: 'Auth middleware',
+    task: 'Write a JWT authentication middleware that validates tokens, handles expiration and refresh, and provides role-based access control with admin and user roles.',
+  },
+  {
+    id: 'lru-cache',
+    label: 'LRU Cache',
+    language: 'typescript',
+    description: 'With TTL support',
+    task: 'Write an LRU cache with configurable max size and TTL (time-to-live) for entries. Include get, set, delete, and clear methods with O(1) operations.',
+  },
+];
+
+// ── Generation progress steps ────────────────────────────────
+const GENERATION_STEPS = [
+  { threshold: 0, label: 'Analyzing task requirements' },
+  { threshold: 8_000, label: 'Designing solution architecture' },
+  { threshold: 20_000, label: 'Writing implementation' },
+  { threshold: 45_000, label: 'Optimizing and refining' },
+  { threshold: 70_000, label: 'Finalizing output' },
+];
+
+function formatElapsed(ms: number): string {
+  const seconds = Math.floor(ms / 1000);
+  return `${seconds}s`;
+}
+
 export default function Home() {
   const { state, isRunning, startLoop, stopLoop, reset } = useLoop();
   const [mode, setMode] = useState<InputMode>('verify');
@@ -37,6 +142,20 @@ export default function Home() {
   const [language, setLanguage] = useState('typescript');
   const [maxPasses, setMaxPasses] = useState(5);
   const timelineEndRef = useRef<HTMLDivElement>(null);
+  const [elapsedMs, setElapsedMs] = useState(0);
+
+  // Elapsed timer during generating phase
+  useEffect(() => {
+    if (state.phase !== 'generating') {
+      setElapsedMs(0);
+      return;
+    }
+    const start = Date.now();
+    const interval = setInterval(() => {
+      setElapsedMs(Date.now() - start);
+    }, 100);
+    return () => clearInterval(interval);
+  }, [state.phase]);
 
   // Auto-scroll to latest pass card
   useEffect(() => {
@@ -124,6 +243,26 @@ export default function Home() {
                   <Sparkles className="w-4 h-4" />
                   Generate from Task
                 </button>
+              </div>
+
+              {/* Preset examples */}
+              <div className="flex items-center gap-2 mb-4 flex-wrap">
+                <span className="text-xs text-slate-500 mr-1">Try:</span>
+                {(mode === 'verify' ? VERIFY_PRESETS : GENERATE_PRESETS).map(preset => (
+                  <button
+                    key={preset.id}
+                    onClick={() => {
+                      if ('code' in preset) setCode(preset.code);
+                      else setTask(preset.task);
+                      setLanguage(preset.language);
+                    }}
+                    className="group flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs border border-slate-700/50 bg-slate-900/40 hover:border-teal-500/40 hover:bg-slate-800/60 text-slate-400 hover:text-slate-200 transition-all"
+                  >
+                    <span className="font-medium">{preset.label}</span>
+                    <span className="text-slate-600 group-hover:text-slate-500">&middot;</span>
+                    <span className="text-slate-600 group-hover:text-slate-400">{preset.description}</span>
+                  </button>
+                ))}
               </div>
 
               {/* Code editor or task textarea */}
@@ -275,10 +414,15 @@ export default function Home() {
                     animate={{ opacity: 1, y: 0 }}
                     className="rounded-xl border border-amber-500/20 bg-slate-900/60 p-5 animate-pulse-amber"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="w-2 h-2 rounded-full bg-amber-400 animate-dot-pulse" />
-                      <span className="text-sm text-amber-400">
-                        Generating code from task description...
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-2 h-2 rounded-full bg-amber-400 animate-dot-pulse" />
+                        <span className="text-sm text-amber-400">
+                          Generating code from task description
+                        </span>
+                      </div>
+                      <span className="text-xs font-mono text-amber-400/60 tabular-nums">
+                        {formatElapsed(elapsedMs)}
                       </span>
                     </div>
                   </motion.div>
@@ -290,18 +434,59 @@ export default function Home() {
           </div>
         )}
 
-        {/* Generating indicator when no passes yet */}
+        {/* Generating indicator with progress steps */}
         {isRunning && state.phase === 'generating' && state.passes.length === 0 && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-8 rounded-xl border border-amber-500/20 bg-slate-900/60 p-5 animate-pulse-amber"
+            className="mt-8 rounded-xl border border-amber-500/20 bg-slate-900/60 p-6 animate-pulse-amber"
           >
-            <div className="flex items-center gap-3">
-              <div className="w-2 h-2 rounded-full bg-amber-400 animate-dot-pulse" />
-              <span className="text-sm text-amber-400">
-                Generating code from task description...
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-2 h-2 rounded-full bg-amber-400 animate-dot-pulse" />
+                <span className="text-sm font-medium text-amber-400">
+                  Generating code from task description
+                </span>
+              </div>
+              <span className="text-sm font-mono text-amber-400/70 tabular-nums">
+                {formatElapsed(elapsedMs)}
               </span>
+            </div>
+
+            {/* Progress bar */}
+            <div className="w-full h-1 bg-slate-800 rounded-full mb-5 overflow-hidden">
+              <motion.div
+                className="h-full bg-gradient-to-r from-amber-600 to-amber-400 rounded-full"
+                animate={{ width: `${Math.min(95, (elapsedMs / 90_000) * 100)}%` }}
+                transition={{ duration: 0.5, ease: 'linear' }}
+              />
+            </div>
+
+            {/* Step checklist */}
+            <div className="space-y-2.5">
+              {GENERATION_STEPS.map((step, i) => {
+                const nextThreshold = GENERATION_STEPS[i + 1]?.threshold ?? Infinity;
+                const isComplete = elapsedMs >= nextThreshold;
+                const isCurrent = !isComplete && elapsedMs >= step.threshold;
+                return (
+                  <div key={i} className={`flex items-center gap-2.5 text-xs transition-colors duration-300 ${
+                    isComplete ? 'text-amber-500/50' : isCurrent ? 'text-amber-300' : 'text-slate-600'
+                  }`}>
+                    {isComplete ? (
+                      <Check className="w-3.5 h-3.5 text-amber-500/60" />
+                    ) : isCurrent ? (
+                      <div className="w-3.5 h-3.5 flex items-center justify-center">
+                        <div className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-dot-pulse" />
+                      </div>
+                    ) : (
+                      <div className="w-3.5 h-3.5 flex items-center justify-center">
+                        <div className="w-1 h-1 rounded-full bg-slate-700" />
+                      </div>
+                    )}
+                    <span>{step.label}{isCurrent ? '...' : ''}</span>
+                  </div>
+                );
+              })}
             </div>
           </motion.div>
         )}
